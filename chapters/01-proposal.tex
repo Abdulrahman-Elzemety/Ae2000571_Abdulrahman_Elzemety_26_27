@@ -1,0 +1,59 @@
+% !TeX root = ../main.tex
+\chapter{Project Proposal}\label{ch:proposal}
+\target{Target $\approx$ 500 words $\cdot$ 20\% of the portfolio mark}
+
+% ---------------------------------------------------------------------
+\section{Background and Context}
+Premier League clubs invest heavily in their academies, yet few academy players ever play first-team football at the top level. A study of 9,527 national-team players found that only 9.2--14.6\% of U17 internationals reached the senior team~\cite{brustio2024}. Deciding which young players to keep, sign or release is therefore a costly prediction problem for scouts, and it still relies largely on judgement formed from a small number of watched matches.
+
+% ---------------------------------------------------------------------
+\section{Problem Statement and Research Gap}
+\textbf{Problem:} scouts have no evidence-based, position-aware way to estimate whether a Premier League U18 player is likely to reach the Premier League.
+
+Existing studies show that data can predict progression better than chance, especially when combined with coaches' judgement~\cite{sieghartsleitner2019}. However, the youth studies use small single-academy samples and physical or coach-rated predictors~\cite{kelly2022,jauhiainen2019}, while the only match-statistics model uses senior players with all positions pooled~\cite{barron2018}. As Section~\ref{sec:gap} shows, no study combines multi-season youth match statistics, position-specific weighting and validation against which players actually reached the top level in a tool scouts can use.
+
+% ---------------------------------------------------------------------
+\section{Aim, Objectives and Research Questions}\label{sec:objectives}
+\noindent\textbf{Aim:} To develop and evaluate a web-based scouting assistant that predicts whether Premier League U18 players will go on to play in the Premier League, using their U18 match statistics and position-specific models.
+
+\begin{description}[leftmargin=3em,labelwidth=2.5em]
+  \item[O1:] Review talent-identification and ML research to choose features, models and metrics. Done by Week 4.
+  \item[O2:] Build a PostgreSQL database of U18 player-seasons (2016/17--2021/22), labelled by later Premier League appearance. Done by Week 9.
+  \item[O3:] Train position-specific models: logistic regression baseline vs random forest. Done by Week 14.
+  \item[O4:] Streamlit app: position filter, minimum stat thresholds and add-player prediction. Done by Week 17.
+  \item[O5:] Test on unseen players (precision, recall, F1, ROC-AUC) and test app usability. Done by Week 20.
+  \item[RQ1:] To what extent can U18 Premier League statistics predict whether a player later plays in the Premier League?
+  \item[RQ2:] Does weighting statistics by position predict better than one model for all positions?
+\end{description}
+
+% ---------------------------------------------------------------------
+\section{Value and Beneficiaries}
+The main beneficiaries are academy and first-team scouts and recruitment analysts, who gain a fast, transparent shortlist that supports rather than replaces their judgement. Academies benefit from a second, data-based view that may reduce biases such as the relative age effect~\cite{brustio2024}. Researchers gain evidence on whether youth match statistics predict progression.
+
+% ---------------------------------------------------------------------
+\section{Scope and Deliverables}
+\textbf{In scope:} male Premier League U18 players, publicly available match statistics, binary prediction of reaching the Premier League, and a single-user web app.
+\textbf{Out of scope:} tracking, physical or medical data, other leagues, and predicting market value.
+\textbf{Deliverables:} a labelled dataset and database, trained and documented models, the Streamlit scouting app, evaluation results, and the final report and presentation.
+
+% ---------------------------------------------------------------------
+\section{Work Packages and Time Plan}
+The project runs for 24 weeks in five work packages (Table~\ref{tab:wp}). Data collection starts only after ethics approval, and testing overlaps the end of implementation so that problems are found early. The full Gantt chart, with milestones and dependencies, is in Appendix~\ref{app:gantt}.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}p{2.6cm} X >{\raggedright\arraybackslash}p{2.4cm} l}
+\toprule
+\textbf{WP} & \textbf{Work package} & \textbf{Main tasks} & \textbf{Output} & \textbf{Weeks}\\
+\midrule
+WP1 & Research and ethics      & Literature review; ethics application & Approved ethics; review (O1) & 1--5\\
+WP2 & Data, requirements and design & Requirements and stat weights; data collection; cleaning and per-90 features; database and app design & Labelled dataset; design (O2) & 5--9\\
+WP3 & Implementation           & Database build; position-specific models; scout app; integration; GitHub commits & Models; MVP; app (O3, O4) & 10--17\\
+WP4 & Testing and evaluation   & Validation on unseen players; system testing; evaluation of results & Results (O5) & 15--20\\
+WP5 & Write-up                 & Final report; presentation and demo & Final report & 19--24\\
+\bottomrule
+\end{tabularx}
+\caption{Work packages and time plan (see Appendix~\ref{app:gantt} for the Gantt chart)}
+\label{tab:wp}
+\end{table}

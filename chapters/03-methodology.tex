@@ -1,0 +1,107 @@
+% !TeX root = ../main.tex
+\chapter{Methodology}\label{ch:method}
+\target{Target $\approx$ 1{,}000 words $\cdot$ 30\% of the portfolio mark}
+
+% ---------------------------------------------------------------------
+\section{Research Approach}
+This project follows a quantitative, design-science approach: it builds an artefact (a scouting assistant) and evaluates it against measurable criteria. The research uses secondary data only, namely publicly available match statistics for Premier League U18 players, and no human participants. A quantitative approach fits both research questions, because RQ1 and RQ2 ask how well statistics predict an outcome and whether one modelling choice predicts better than another, which can be answered with standard classification metrics. Qualitative methods such as interviews with scouts would add insight into how the tool is used, but they would require participants and are left for future work. Because the literature defines success inconsistently (Section~\ref{sec:gap}), the outcome is fixed in advance. Defining ``made it'': at least one Premier League appearance within a fixed window, stated up front (the criterion problem~\cite{bergkamp2019}).
+
+% ---------------------------------------------------------------------
+\section{Candidate Methods}
+Two choices shape the project: the process used to organise the work and the models used to make predictions. Table~\ref{tab:methods} compares the realistic options for each.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} X X X >{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+\textbf{Option} & \textbf{Description} & \textbf{Advantages} & \textbf{Disadvantages} & \textbf{Suitability}\\
+\midrule
+\multicolumn{5}{l}{\textit{Process model}}\\
+CRISP-DM & Six-phase data-mining cycle, from understanding the problem to deployment & Built for data projects; iterative; data preparation is explicit & Says little about software development & High --- matches a data-driven project\\
+Waterfall & Fixed sequence of phases & Simple to plan & No return to earlier phases when data problems appear & Low\\
+Agile (Scrum) & Short sprints with working increments & Flexible; suits app development & Designed for teams; weak on data preparation & Medium --- used for the app\\
+\midrule
+\multicolumn{5}{l}{\textit{Prediction model}}\\
+Logistic regression & Linear model of the probability of success & Interpretable; robust on small data; used in~\cite{sieghartsleitner2019,brustio2024} & Assumes linear, independent effects & High --- baseline\\
+Random forest & Ensemble of decision trees & Captures non-linear patterns; feature importance; little tuning & Less transparent; can overfit small classes & High --- main model\\
+Gradient boosting & Trees built in sequence to correct errors & Often the most accurate on tabular data & Many settings to tune; overfits small samples & Medium --- future work\\
+Neural network & Multi-layer perceptron, as in~\cite{barron2018} & Flexible; learns complex patterns & Needs much more data; hard to explain & Low\\
+One-class SVM & Treats talent as anomaly detection~\cite{jauhiainen2019} & Handles a very rare class & No feature importance; hard to explain & Low\\
+\bottomrule
+\end{tabularx}
+\caption{Comparison of candidate methods}
+\label{tab:methods}
+\end{table}
+
+For the process, Waterfall is unsuitable because data problems, such as missing statistics or uncertain player matches, are likely to send the work back to earlier stages. Agile suits software but gives little structure for preparing and modelling data. For prediction, neural networks need far more examples than one youth league provides, and both neural networks and one-class SVMs are hard to explain, which matters because scouts must be able to question a prediction. Gradient boosting is a strong option on tabular data, but with only a few thousand player-seasons it risks overfitting, so it is kept as an optional extension.
+
+% ---------------------------------------------------------------------
+\section{Chosen Method and Justification}
+The project follows CRISP-DM, with short Agile-style iterations for building the app. CRISP-DM's phases map directly onto the work packages: business and data understanding (WP1--WP2), data preparation (WP2), modelling (WP3), evaluation (WP4) and deployment as the scouting app (WP3--WP4).
+
+For modelling, a logistic regression baseline is compared with a random forest. Logistic regression is interpretable and widely used in the talent-identification literature~\cite{sieghartsleitner2019,brustio2024}, which makes the results comparable with earlier work. The random forest can capture non-linear relationships, for example goals mattering only once a player has enough minutes, and its feature importance helps set the position-specific weights. Comparing the two shows whether extra complexity improves prediction on youth data. Following the role-aware rating literature~\cite{pappalardo2019playerank,decroos2019}, separate models are trained for goalkeepers, defenders, midfielders and forwards, and compared with one model for all positions to answer RQ2.
+
+The main limitation is the rare positive class: few U18 players reach the Premier League~\cite{brustio2024}. This is handled with class weights or SMOTE~\cite{chawla2002}, applied to the training data only, and by judging models on recall and F1 rather than accuracy. To keep predictions transparent, SHAP values~\cite{lundberg2017} show which statistics drove each prediction, so the tool supports rather than replaces the scout's judgement.
+
+% ---------------------------------------------------------------------
+\section{Tools, Data and Development Process}
+\textbf{Data:} the primary source is the FootyStats Premium U18 Premier League player dataset (2016/17 onwards, roughly 750--1{,}000 players per season), which provides position, age, minutes, appearances, goals, assists, per-90 values, clean sheets, goals conceded and cards. Detailed passing and tracking data is limited for youth players; a Wyscout youth data pack is being explored as an upgrade. Each U18 player is linked to later Premier League records by name, date of birth and club, with uncertain matches checked by hand. Data is used under the provider's licence and is not redistributed.
+
+\textbf{Data preparation:} raw totals are converted to per-90-minute values so that players with different playing time can be compared, and seasons in which a player played very few minutes are removed with a minimum-minutes filter, because per-90 values from a handful of matches are unreliable. Age at the start of the season and birth quarter are added so that the effect of relative age can be checked. Players are grouped into goalkeepers, defenders, midfielders and forwards, and each group is given its own feature set: for example, clean sheets and goals conceded for goalkeepers and defenders, and goals, assists and shots per 90 for forwards. Initial weights for each statistic come from the random forest's feature importance and are then exposed in the app, so that a scout can see and adjust what each position model values. Where a player appears in several seasons, his seasons are kept together so that the split by player described in the evaluation plan is possible.
+
+\textbf{Tools:} Python with pandas and NumPy for preparation, scikit-learn and imbalanced-learn for modelling, SHAP for explanations, PostgreSQL with SQLAlchemy for storage, and Streamlit for the app. A new player entered by a scout is saved, if at all, in a separate table that is never used for training.
+
+\textbf{Process:} work is version-controlled on GitHub with regular commits (Appendix~\ref{app:github}) and reviewed in supervisor meetings.
+
+% ---------------------------------------------------------------------
+\section{Evaluation Plan}
+Models are evaluated on players they have not seen: the data is split by player rather than by row, so that one player's seasons never appear in both training and test sets, and stratified cross-validation is used for tuning. Table~\ref{tab:evaluation} maps each evaluation activity to an objective.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{l X X X}
+\toprule
+\textbf{Objective} & \textbf{Evaluation activity} & \textbf{Measure / metric} & \textbf{Success criterion}\\
+\midrule
+O1 & Literature review (Chapter~\ref{ch:litreview}) & Sources reviewed; features, models and metrics chosen & Choices justified from the literature by week 4\\
+O2 & Data quality checks on the database & Missing values; share of player records linked & Linking rate reported; uncertain matches checked by hand\\
+O3 & Compare models on held-out players & Precision, recall, F1, ROC-AUC & Random forest and baseline compared on all four metrics\\
+O3 & Position-weighted vs all-position model (RQ2) & F1 and ROC-AUC per position & Position models equal or beat the single model\\
+O4 & System testing against requirements & Test cases passed & All filter, threshold and add-player tests pass\\
+O5 & Final evaluation and app usability testing & All metrics above; SHAP explanations; usability test results & Results answer RQ1 and RQ2 with stated limitations\\
+\bottomrule
+\end{tabularx}
+\caption{Evaluation plan mapped to objectives}
+\label{tab:evaluation}
+\end{table}
+
+Results are also checked for relative age bias by comparing predictions across birth quarters~\cite{brustio2024,sierradiaz2017}.
+
+% ---------------------------------------------------------------------
+\section{Ethical, Legal, Social and Professional Considerations}
+The ethics application (number \ethicsnumber) has been approved (Appendix~\ref{app:ethics}). The project uses only publicly available match statistics and involves no participants, interviews or surveys; any later user study would need an ethics amendment. Usability is checked by the developer against standard usability heuristics; no participants are involved. Because the data concerns identifiable minors, it is stored securely, processed only for this research in line with UK GDPR, and individual predictions are not published. Data licences and website terms are respected. Socially, a model trained on past selection decisions may repeat their bias, so predictions are presented as decision support, not decisions, in line with the BCS Code of Conduct.
+
+% ---------------------------------------------------------------------
+\section{Risks and Mitigation}
+Table~\ref{tab:risks} lists the main risks and how each will be managed.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{X c c X}
+\toprule
+\textbf{Risk} & \textbf{Likelihood} & \textbf{Impact} & \textbf{Mitigation}\\
+\midrule
+Detailed U18 statistics unavailable & M & H & Use FootyStats as the primary source; report missing passing data as a limitation\\
+Too few players reach the Premier League & H & H & Class weights or SMOTE; judge on recall and F1\\
+Too few players per position & M & M & Pool seasons; keep models simple; cross-validation\\
+U18 and Premier League records cannot be linked & M & H & Match on name, date of birth and club; check by hand\\
+Data leakage between seasons & M & H & Split training and test data by player\\
+Schedule slips & M & M & Weekly plan against the Gantt chart; MVP by week 14\\
+\bottomrule
+\end{tabularx}
+\caption{Risk register}
+\label{tab:risks}
+\end{table}
